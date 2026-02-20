@@ -1,0 +1,33 @@
+# Birthday Tracker - Docker Compose
+services:
+  birthday-tracker:
+    build: .
+    container_name: birthday-tracker
+    ports:
+      - "8081:8081"
+    volumes:
+      # Persistent database storage
+      - birthday-data:/data
+    environment:
+      - FLASK_ENV=production
+      - PYTHONUNBUFFERED=1
+      - DATA_DIR=/data
+      # Security (set in .env file)
+      - FLASK_SECRET_KEY=${FLASK_SECRET_KEY}
+      - DASHBOARD_PASSWORD=${DASHBOARD_PASSWORD}
+      # Email reminders (optional)
+      - GMAIL_USER=${GMAIL_USER:-}
+      - GMAIL_APP_PASSWORD=${GMAIL_APP_PASSWORD:-}
+      - REMINDER_RECIPIENT=${REMINDER_RECIPIENT:-}
+      - REMINDER_DAYS_BEFORE=${REMINDER_DAYS_BEFORE:-7}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  birthday-data:
+    driver: local

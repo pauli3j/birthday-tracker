@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Calendar :: Birthday Tracker{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="panel-header">
+        <span class="panel-title">Birthday Calendar</span>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <a href="{{ url_for('main.calendar', year=calendar.prev_year, month=calendar.prev_month) }}"
+               class="btn btn-sm">[<< PREV]</a>
+            <span style="min-width: 150px; text-align: center; color: var(--accent);">
+                {{ calendar.month_name }} {{ calendar.year }}
+            </span>
+            <a href="{{ url_for('main.calendar', year=calendar.next_year, month=calendar.next_month) }}"
+               class="btn btn-sm">[NEXT >>]</a>
+        </div>
+    </div>
+    <div class="panel-body">
+        <div class="calendar-grid">
+            <!-- Day headers -->
+            <div class="calendar-header">SUN</div>
+            <div class="calendar-header">MON</div>
+            <div class="calendar-header">TUE</div>
+            <div class="calendar-header">WED</div>
+            <div class="calendar-header">THU</div>
+            <div class="calendar-header">FRI</div>
+            <div class="calendar-header">SAT</div>
+
+            <!-- Calendar days -->
+            {% for week in calendar.weeks %}
+                {% for day_data in week %}
+                    {% if day_data.day == 0 %}
+                        <div class="calendar-day empty"></div>
+                    {% else %}
+                        <div class="calendar-day {% if day_data.is_today %}today{% endif %}">
+                            <div class="day-number">{{ day_data.day }}</div>
+                            <div class="day-birthdays">
+                                {% for friend in day_data.birthdays %}
+                                    <div class="day-birthday">
+                                        <a href="{{ url_for('friends.friend_detail', friend_id=friend.id) }}"
+                                           style="color: inherit; text-decoration: none;">
+                                            {{ friend.name }}{% if friend.age %} ({{ friend.age }}){% endif %}
+                                        </a>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
+        </div>
+
+        <div class="mt-2" style="display: flex; gap: 20px; color: var(--text-dim);">
+            <span><span style="color: var(--accent);">[*]</span> Today</span>
+            <span><span style="color: var(--text-primary);">Green</span> = Birthday</span>
+        </div>
+    </div>
+</div>
+{% endblock %}

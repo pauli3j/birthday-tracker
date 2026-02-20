@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+
+{% block title %}{% if friend %}Edit{% else %}Add{% endif %} Friend :: Birthday Tracker{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="panel-header">
+        <span class="panel-title">{% if friend %}Edit Friend{% else %}Add New Friend{% endif %}</span>
+    </div>
+    <div class="panel-body">
+        <form id="friend-form">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div>
+                    <div class="form-group">
+                        <label class="form-label">Name *</label>
+                        <input type="text" name="name" class="form-input" required
+                               value="{{ friend.name if friend else '' }}"
+                               placeholder="Full name">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Nickname</label>
+                        <input type="text" name="nickname" class="form-input"
+                               value="{{ friend.nickname if friend else '' }}"
+                               placeholder="Optional nickname">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Birthday</label>
+                        <input type="text" name="birthday" class="form-input"
+                               value="{{ friend.birthday if friend else '' }}"
+                               placeholder="YYYY-MM-DD or MM-DD">
+                        <small style="color: var(--text-dim);">Formats: 1990-03-15, 03-15, March 15</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Birth Year</label>
+                        <input type="number" name="birth_year" class="form-input"
+                               value="{{ friend.birth_year if friend else '' }}"
+                               placeholder="1990" min="1900" max="2025">
+                        <small style="color: var(--text-dim);">Leave blank if unknown</small>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="form-group">
+                        <label class="form-label">Birthday Confidence</label>
+                        <select name="confidence" class="form-input">
+                            <option value="unknown" {% if not friend or friend.confidence == 'unknown' %}selected{% endif %}>Unknown</option>
+                            <option value="uncertain" {% if friend and friend.confidence == 'uncertain' %}selected{% endif %}>Uncertain</option>
+                            <option value="likely" {% if friend and friend.confidence == 'likely' %}selected{% endif %}>Likely</option>
+                            <option value="confirmed" {% if friend and friend.confidence == 'confirmed' %}selected{% endif %}>Confirmed</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Research Priority</label>
+                        <select name="research_priority" class="form-input">
+                            <option value="0" {% if not friend or friend.research_priority == 0 %}selected{% endif %}>None</option>
+                            <option value="1" {% if friend and friend.research_priority == 1 %}selected{% endif %}>Low</option>
+                            <option value="2" {% if friend and friend.research_priority == 2 %}selected{% endif %}>Medium</option>
+                            <option value="3" {% if friend and friend.research_priority == 3 %}selected{% endif %}>High</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Photo URL</label>
+                        <input type="url" name="photo_url" class="form-input"
+                               value="{{ friend.photo_url if friend else '' }}"
+                               placeholder="https://...">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Notes</label>
+                        <textarea name="notes" class="form-input" rows="4"
+                                  placeholder="Additional notes about this friend...">{{ friend.notes if friend else '' }}</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Social Media Profiles Section -->
+            <div class="panel" style="margin-top: 20px; background: var(--bg-primary);">
+                <div class="panel-header" style="cursor: pointer;" onclick="toggleSocialSection()">
+                    <span class="panel-title">
+                        <span id="social-toggle-icon">[+]</span> SOCIAL MEDIA PROFILES
+                    </span>
+                    <small style="color: var(--text-dim);">(optional)</small>
+                </div>
+                <div id="social-fields" style="display: none; padding: 15px;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div class="form-group">
+                            <label class="form-label">Instagram</label>
+                            <div style="display: flex; align-items: center;">
+                                <span style="color: var(--text-dim); margin-right: 5px;">@</span>
+                                <input type="text" name="social_instagram" class="form-input"
+                                       value="{{ (friend.social_links | selectattr('platform', 'equalto', 'instagram') | first).username if friend and friend.social_links else '' }}"
+                                       placeholder="username">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Twitter / X</label>
+                            <div style="display: flex; align-items: center;">
+                                <span style="color: var(--text-dim); margin-right: 5px;">@</span>
+                                <input type="text" name="social_twitter" class="form-input"
+                                       value="{{ (friend.social_links | selectattr('platform', 'equalto', 'twitter') | first).username if friend and friend.social_links else '' }}"
+                                       placeholder="username">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Facebook</label>
+                            <input type="text" name="social_facebook" class="form-input"
+                                   value="{{ (friend.social_links | selectattr('platform', 'equalto', 'facebook') | first).username if friend and friend.social_links else '' }}"
+                                   placeholder="username or profile URL">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">LinkedIn</label>
+                            <input type="text" name="social_linkedin" class="form-input"
+                                   value="{{ (friend.social_links | selectattr('platform', 'equalto', 'linkedin') | first).username if friend and friend.social_links else '' }}"
+                                   placeholder="username or profile URL">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">TikTok</label>
+                            <div style="display: flex; align-items: center;">
+                                <span style="color: var(--text-dim); margin-right: 5px;">@</span>
+                                <input type="text" name="social_tiktok" class="form-input"
+                                       value="{{ (friend.social_links | selectattr('platform', 'equalto', 'tiktok') | first).username if friend and friend.social_links else '' }}"
+                                       placeholder="username">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">YouTube</label>
+                            <input type="text" name="social_youtube" class="form-input"
+                                   value="{{ (friend.social_links | selectattr('platform', 'equalto', 'youtube') | first).username if friend and friend.social_links else '' }}"
+                                   placeholder="channel name or URL">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Snapchat</label>
+                            <div style="display: flex; align-items: center;">
+                                <span style="color: var(--text-dim); margin-right: 5px;">@</span>
+                                <input type="text" name="social_snapchat" class="form-input"
+                                       value="{{ (friend.social_links | selectattr('platform', 'equalto', 'snapchat') | first).username if friend and friend.social_links else '' }}"
+                                       placeholder="username">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Pinterest</label>
+                            <input type="text" name="social_pinterest" class="form-input"
+                                   value="{{ (friend.social_links | selectattr('platform', 'equalto', 'pinterest') | first).username if friend and friend.social_links else '' }}"
+                                   placeholder="username">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Reddit</label>
+                            <div style="display: flex; align-items: center;">
+                                <span style="color: var(--text-dim); margin-right: 5px;">u/</span>
+                                <input type="text" name="social_reddit" class="form-input"
+                                       value="{{ (friend.social_links | selectattr('platform', 'equalto', 'reddit') | first).username if friend and friend.social_links else '' }}"
+                                       placeholder="username">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">GitHub</label>
+                            <input type="text" name="social_github" class="form-input"
+                                   value="{{ (friend.social_links | selectattr('platform', 'equalto', 'github') | first).username if friend and friend.social_links else '' }}"
+                                   placeholder="username">
+                        </div>
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label class="form-label">Other URL</label>
+                            <input type="url" name="social_other" class="form-input"
+                                   value="{{ (friend.social_links | selectattr('platform', 'equalto', 'other') | first).profile_url if friend and friend.social_links else '' }}"
+                                   placeholder="https://...">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px; display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-primary">[SAVE]</button>
+                <a href="{{ url_for('friends.friends_list') }}" class="btn">[CANCEL]</a>
+                {% if friend %}
+                <button type="button" class="btn btn-danger" onclick="deleteFriend()"
+                        style="margin-left: auto;">[DELETE]</button>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const friendId = {{ friend.id if friend else 'null' }};
+
+function toggleSocialSection() {
+    const fields = document.getElementById('social-fields');
+    const icon = document.getElementById('social-toggle-icon');
+    if (fields.style.display === 'none') {
+        fields.style.display = 'block';
+        icon.textContent = '[-]';
+    } else {
+        fields.style.display = 'none';
+        icon.textContent = '[+]';
+    }
+}
+
+function collectSocialLinks(form) {
+    const platforms = [
+        'instagram', 'twitter', 'facebook', 'linkedin', 'tiktok',
+        'youtube', 'snapchat', 'pinterest', 'reddit', 'github', 'other'
+    ];
+    const socialLinks = [];
+
+    platforms.forEach(platform => {
+        const input = form[`social_${platform}`];
+        if (input && input.value && input.value.trim()) {
+            const link = { platform: platform };
+            if (platform === 'other') {
+                link.profile_url = input.value.trim();
+            } else {
+                link.username = input.value.trim();
+            }
+            socialLinks.push(link);
+        }
+    });
+
+    return socialLinks;
+}
+
+document.getElementById('friend-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const form = e.target;
+    const data = {
+        name: form.name.value,
+        nickname: form.nickname.value || null,
+        birthday: form.birthday.value || null,
+        birth_year: form.birth_year.value ? parseInt(form.birth_year.value) : null,
+        confidence: form.confidence.value,
+        research_priority: parseInt(form.research_priority.value),
+        photo_url: form.photo_url.value || null,
+        notes: form.notes.value || null,
+        social_links: collectSocialLinks(form)
+    };
+
+    const url = friendId
+        ? `/friends/api/friends/${friendId}`
+        : '/friends/api/friends';
+    const method = friendId ? 'PUT' : 'POST';
+
+    try {
+        const response = await fetch(url, {
+            method: method,
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        });
+
+        if (response.ok) {
+            const result = await response.json();
+            const id = friendId || result.friend_id;
+            window.location.href = `/friends/${id}`;
+        } else {
+            const error = await response.json();
+            alert('Error: ' + (error.error || 'Unknown error'));
+        }
+    } catch (err) {
+        alert('Error: ' + err.message);
+    }
+});
+
+async function deleteFriend() {
+    if (!confirm('Are you sure you want to delete this friend?')) return;
+
+    try {
+        const response = await fetch(`/friends/api/friends/${friendId}`, {
+            method: 'DELETE'
+        });
+
+        if (response.ok) {
+            window.location.href = '/friends/';
+        } else {
+            const error = await response.json();
+            alert('Error: ' + (error.error || 'Unknown error'));
+        }
+    } catch (err) {
+        alert('Error: ' + err.message);
+    }
+}
+
+// Auto-expand social section if editing a friend with existing social links
+document.addEventListener('DOMContentLoaded', () => {
+    {% if friend and friend.social_links %}
+    const hasSocialLinks = {{ friend.social_links | length }} > 0;
+    if (hasSocialLinks) {
+        toggleSocialSection();
+    }
+    {% endif %}
+});
+</script>
+{% endblock %}

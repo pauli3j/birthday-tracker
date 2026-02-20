@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard :: Birthday Tracker{% endblock %}
+
+{% block content %}
+<div class="ascii-header">
+ ____    _    ____  _   _ ____   ___    _    ____  ____
+|  _ \  / \  / ___|| | | | __ ) / _ \  / \  |  _ \|  _ \
+| | | |/ _ \ \___ \| |_| |  _ \| | | |/ _ \ | |_) | | | |
+| |_| / ___ \ ___) |  _  | |_) | |_| / ___ \|  _ <| |_| |
+|____/_/   \_\____/|_| |_|____/ \___/_/   \_\_| \_\____/
+</div>
+
+<!-- Stats Grid -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.total_friends }}</div>
+        <div class="stat-label">Total Friends</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.by_confidence.confirmed }}</div>
+        <div class="stat-label">Confirmed Birthdays</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.coverage_percent }}%</div>
+        <div class="stat-label">Coverage</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ todays|length }}</div>
+        <div class="stat-label">Today's Birthdays</div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+    <!-- Left Column -->
+    <div>
+        <!-- Today's Birthdays -->
+        {% if todays %}
+        <div class="panel">
+            <div class="panel-header">
+                <span class="panel-title">TODAY'S BIRTHDAYS</span>
+                <span class="badge badge-today">ACTIVE</span>
+            </div>
+            <div class="panel-body">
+                {% for friend in todays %}
+                <div class="birthday-card today">
+                    <div class="birthday-info">
+                        <h4>{{ friend.name }}{% if friend.nickname %} ({{ friend.nickname }}){% endif %}</h4>
+                        <span class="birthday-date">{{ friend.birthday }}</span>
+                    </div>
+                    <div class="birthday-countdown">
+                        <span class="countdown-days" style="color: var(--error);">TODAY!</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Upcoming Birthdays -->
+        <div class="panel">
+            <div class="panel-header">
+                <span class="panel-title">Upcoming Birthdays (30 Days)</span>
+                <a href="{{ url_for('main.calendar') }}" class="btn btn-sm">[VIEW CALENDAR]</a>
+            </div>
+            <div class="panel-body">
+                {% if upcoming %}
+                    {% for friend in upcoming[:10] %}
+                    <div class="birthday-card">
+                        <div class="birthday-info">
+                            <h4>
+                                <a href="{{ url_for('friends.friend_detail', friend_id=friend.id) }}"
+                                   style="color: inherit; text-decoration: none;">
+                                    {{ friend.name }}
+                                </a>
+                            </h4>
+                            <span class="birthday-date">{{ friend.birthday }}{% if friend.age %} (turning {{ friend.age + 1 }}){% endif %}</span>
+                        </div>
+                        <div class="birthday-countdown">
+                            {% if friend.days_until == 0 %}
+                                <span class="countdown-days" style="color: var(--error);">TODAY</span>
+                            {% elif friend.days_until == 1 %}
+                                <span class="countdown-days" style="color: var(--warning);">1</span>
+                                <div class="countdown-label">day</div>
+                            {% else %}
+                                <span class="countdown-days">{{ friend.days_until }}</span>
+                                <div class="countdown-label">days</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="color: var(--text-dim);">No upcoming birthdays in the next 30 days.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column -->
+    <div>
+        <!-- Quick Actions -->
+        <div class="panel">
+            <div class="panel-header">
+                <span class="panel-title">Quick Actions</span>
+            </div>
+            <div class="panel-body">
+                <a href="{{ url_for('friends.new_friend') }}" class="btn" style="width: 100%; margin-bottom: 10px;">
+                    [+] ADD NEW FRIEND
+                </a>
+                <a href="{{ url_for('osint.osint_dashboard') }}" class="btn btn-primary" style="width: 100%; margin-bottom: 10px;">
+                    [*] OSINT RESEARCH
+                </a>
+                <a href="{{ url_for('reminders.reminders_page') }}" class="btn" style="width: 100%;">
+                    [@] REMINDER SETTINGS
+                </a>
+            </div>
+        </div>
+
+        <!-- Research Queue -->
+        <div class="panel">
+            <div class="panel-header">
+                <span class="panel-title">Research Queue</span>
+                <span class="badge badge-warning">{{ research_queue|length }}</span>
+            </div>
+            <div class="panel-body">
+                {% if research_queue %}
+                    {% for friend in research_queue %}
+                    <div style="padding: 8px 0; border-bottom: 1px dashed var(--text-dim);">
+                        <a href="{{ url_for('osint.friend_research', friend_id=friend.id) }}"
+                           style="color: var(--text-primary); text-decoration: none;">
+                            {{ friend.name }}
+                        </a>
+                        <span class="badge badge-{{ friend.confidence }}">{{ friend.confidence }}</span>
+                    </div>
+                    {% endfor %}
+                    <div class="mt-2">
+                        <a href="{{ url_for('friends.research_queue') }}" class="btn btn-sm">[VIEW ALL]</a>
+                    </div>
+                {% else %}
+                    <p style="color: var(--text-dim);">No friends in research queue.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Confidence Breakdown -->
+        <div class="panel">
+            <div class="panel-header">
+                <span class="panel-title">Birthday Confidence</span>
+            </div>
+            <div class="panel-body">
+                <div style="margin-bottom: 10px;">
+                    <span class="badge badge-confirmed">CONFIRMED</span>
+                    <span style="float: right;">{{ stats.by_confidence.confirmed }}</span>
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <span class="badge badge-likely">LIKELY</span>
+                    <span style="float: right;">{{ stats.by_confidence.likely }}</span>
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <span class="badge badge-uncertain">UNCERTAIN</span>
+                    <span style="float: right;">{{ stats.by_confidence.uncertain }}</span>
+                </div>
+                <div>
+                    <span class="badge badge-unknown">UNKNOWN</span>
+                    <span style="float: right;">{{ stats.by_confidence.unknown }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

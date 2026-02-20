@@ -1,0 +1,20 @@
+# Birthday Tracker - Dependencies
+
+# Core Flask
+Flask>=3.0.0
+Werkzeug>=3.0.0
+
+# Database
+# (using built-in sqlite3)
+
+# Scheduler for reminders
+APScheduler>=3.10.0
+
+# Rate limiting
+Flask-Limiter>=3.5.0
+
+# For development
+python-dotenv>=1.0.0
+
+# Optional: Sherlock (for OSINT)
+# pip install sherlock-project

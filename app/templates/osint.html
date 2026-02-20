@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}OSINT Research :: Birthday Tracker{% endblock %}
+
+{% block content %}
+<div class="ascii-header">
+  ___  ____ ___ _   _ _____
+ / _ \/ ___|_ _| \ | |_   _|
+| | | \___ \| ||  \| | | |
+| |_| |___) | || |\  | | |
+ \___/|____/___|_| \_| |_|
+ RESEARCH CENTER
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+    <!-- Research Queue -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Research Queue</span>
+            <a href="{{ url_for('friends.research_queue') }}" class="btn btn-sm">[VIEW ALL]</a>
+        </div>
+        <div class="panel-body">
+            {% if research_queue %}
+                {% for friend in research_queue %}
+                <div class="birthday-card">
+                    <div class="birthday-info">
+                        <h4>
+                            <a href="{{ url_for('osint.friend_research', friend_id=friend.id) }}"
+                               style="color: var(--text-primary); text-decoration: none;">
+                                {{ friend.name }}
+                            </a>
+                        </h4>
+                        <span class="badge badge-{{ friend.confidence }}">{{ friend.confidence }}</span>
+                        {% if friend.research_priority > 0 %}
+                        <span style="color: var(--warning);">P{{ friend.research_priority }}</span>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <a href="{{ url_for('osint.friend_research', friend_id=friend.id) }}"
+                           class="btn btn-sm btn-primary">[RESEARCH]</a>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p style="color: var(--text-dim);">No friends in research queue. All birthdays confirmed!</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Recent Jobs -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Recent OSINT Jobs</span>
+        </div>
+        <div class="panel-body">
+            {% if recent_jobs %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Results</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for job in recent_jobs %}
+                    <tr>
+                        <td>{{ job.job_type }}</td>
+                        <td>
+                            {% if job.status == 'completed' %}
+                                <span style="color: var(--success);">{{ job.status }}</span>
+                            {% elif job.status == 'running' %}
+                                <span style="color: var(--warning);">{{ job.status }}</span>
+                            {% elif job.status == 'failed' %}
+                                <span style="color: var(--error);">{{ job.status }}</span>
+                            {% else %}
+                                {{ job.status }}
+                            {% endif %}
+                        </td>
+                        <td>{{ job.result_count }}</td>
+                        <td style="color: var(--text-dim);">{{ job.created_at[:16] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+                <p style="color: var(--text-dim);">No OSINT jobs run yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- OSINT Tools Info -->
+<div class="panel mt-2">
+    <div class="panel-header">
+        <span class="panel-title">Available Tools</span>
+    </div>
+    <div class="panel-body">
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+            <div class="stat-card">
+                <h4 style="color: var(--accent);">Sherlock</h4>
+                <p style="color: var(--text-dim); font-size: 12px;">
+                    Find usernames across 400+ platforms. Helps identify social profiles.
+                </p>
+                <p style="color: var(--warning); font-size: 11px; margin-top: 10px;">
+                    Note: Finds profiles, NOT birthdays
+                </p>
+            </div>
+            <div class="stat-card">
+                <h4 style="color: var(--accent);">Google Dorks</h4>
+                <p style="color: var(--text-dim); font-size: 12px;">
+                    Generate search queries to find "happy birthday" posts and date hints.
+                </p>
+                <p style="color: var(--success); font-size: 11px; margin-top: 10px;">
+                    Best for finding birthday clues
+                </p>
+            </div>
+            <div class="stat-card">
+                <h4 style="color: var(--accent);">Manual Research</h4>
+                <p style="color: var(--text-dim); font-size: 12px;">
+                    Log findings from manual research. Track sources and confidence.
+                </p>
+                <p style="color: var(--accent); font-size: 11px; margin-top: 10px;">
+                    Most reliable method
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

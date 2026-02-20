@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Research Queue :: Birthday Tracker{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="panel-header">
+        <span class="panel-title">Research Queue</span>
+        <span class="badge badge-warning">{{ queue|length }} friends need research</span>
+    </div>
+    <div class="panel-body">
+        <p style="color: var(--text-dim); margin-bottom: 20px;">
+            Friends with unknown or uncertain birthdays, or those marked for research.
+        </p>
+
+        {% if queue %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Confidence</th>
+                    <th>Priority</th>
+                    <th>Social Links</th>
+                    <th>OSINT Results</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for friend in queue %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('friends.friend_detail', friend_id=friend.id) }}"
+                           style="color: var(--text-primary); text-decoration: none;">
+                            {{ friend.name }}
+                        </a>
+                    </td>
+                    <td>
+                        <span class="badge badge-{{ friend.confidence }}">{{ friend.confidence }}</span>
+                    </td>
+                    <td>
+                        {% if friend.research_priority > 0 %}
+                        <span style="color: var(--warning);">P{{ friend.research_priority }}</span>
+                        {% else %}
+                        <span style="color: var(--text-dim);">-</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ friend.social_count or 0 }}</td>
+                    <td>{{ friend.result_count or 0 }}</td>
+                    <td>
+                        <a href="{{ url_for('osint.friend_research', friend_id=friend.id) }}"
+                           class="btn btn-sm btn-primary">[RESEARCH]</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="alert alert-success">
+            All friends have confirmed birthdays! Nothing to research.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

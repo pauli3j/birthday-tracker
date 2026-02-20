@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Birthday Tracker{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- CRT Scanline Effect -->
+    <div class="crt-overlay"></div>
+
+    <!-- Matrix Rain Background -->
+    <canvas id="matrix-bg"></canvas>
+
+    <div class="container">
+        <!-- Navigation -->
+        <nav class="main-nav">
+            <div class="nav-brand">
+                <span class="brand-icon">[*]</span>
+                <span class="brand-text">BIRTHDAY::TRACKER</span>
+            </div>
+            <div class="nav-links">
+                <a href="{{ url_for('main.index') }}" class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}">
+                    [DASHBOARD]
+                </a>
+                <a href="{{ url_for('friends.friends_list') }}" class="nav-link {% if 'friends' in request.endpoint %}active{% endif %}">
+                    [FRIENDS]
+                </a>
+                <a href="{{ url_for('main.calendar') }}" class="nav-link {% if request.endpoint == 'main.calendar' %}active{% endif %}">
+                    [CALENDAR]
+                </a>
+                <a href="{{ url_for('osint.osint_dashboard') }}" class="nav-link {% if 'osint' in request.endpoint %}active{% endif %}">
+                    [OSINT]
+                </a>
+                <a href="{{ url_for('reminders.reminders_page') }}" class="nav-link {% if 'reminders' in request.endpoint %}active{% endif %}">
+                    [REMINDERS]
+                </a>
+                <a href="{{ url_for('auth.logout') }}" class="nav-link logout">[LOGOUT]</a>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+
+        <!-- Footer -->
+        <footer class="main-footer">
+            <div class="footer-text">
+                BIRTHDAY-TRACKER v1.0 :: OSINT RESEARCH TERMINAL
+            </div>
+            <div class="footer-time" id="footer-time"></div>
+        </footer>
+    </div>
+
+    <script>
+        // Matrix rain effect
+        const canvas = document.getElementById('matrix-bg');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()';
+        const fontSize = 14;
+        let columns = Math.floor(canvas.width / fontSize);
+        let drops = Array(columns).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#003300';
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const char = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(char, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        setInterval(drawMatrix, 50);
+
+        // Update footer time
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('footer-time').textContent =
+                now.toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
+        }
+        updateTime();
+        setInterval(updateTime, 1000);
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Friends :: Birthday Tracker{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="panel-header">
+        <span class="panel-title">Friends Database</span>
+        <a href="{{ url_for('friends.new_friend') }}" class="btn btn-primary btn-sm">[+] ADD FRIEND</a>
+    </div>
+    <div class="panel-body">
+        <!-- Search and Filter -->
+        <form method="GET" style="display: flex; gap: 10px; margin-bottom: 20px;">
+            <input type="text" name="search" class="form-input" placeholder="Search by name..."
+                   value="{{ search or '' }}" style="flex: 1;">
+            <select name="confidence" class="form-input" style="width: 150px;">
+                <option value="">All Confidence</option>
+                <option value="confirmed" {% if confidence == 'confirmed' %}selected{% endif %}>Confirmed</option>
+                <option value="likely" {% if confidence == 'likely' %}selected{% endif %}>Likely</option>
+                <option value="uncertain" {% if confidence == 'uncertain' %}selected{% endif %}>Uncertain</option>
+                <option value="unknown" {% if confidence == 'unknown' %}selected{% endif %}>Unknown</option>
+            </select>
+            <button type="submit" class="btn">[SEARCH]</button>
+            {% if search or confidence %}
+            <a href="{{ url_for('friends.friends_list') }}" class="btn btn-danger">[CLEAR]</a>
+            {% endif %}
+        </form>
+
+        <!-- Friends Table -->
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Birthday</th>
+                    <th>Confidence</th>
+                    <th>Research</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for friend in friends %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('friends.friend_detail', friend_id=friend.id) }}"
+                           style="color: var(--text-primary); text-decoration: none;">
+                            {{ friend.name }}
+                            {% if friend.nickname %}
+                                <span style="color: var(--text-dim);">({{ friend.nickname }})</span>
+                            {% endif %}
+                        </a>
+                    </td>
+                    <td>
+                        {% if friend.birthday %}
+                            {{ friend.birthday }}
+                        {% else %}
+                            <span style="color: var(--text-dim);">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge badge-{{ friend.confidence }}">{{ friend.confidence }}</span>
+                    </td>
+                    <td>
+                        {% if friend.research_priority > 0 %}
+                            <span style="color: var(--warning);">P{{ friend.research_priority }}</span>
+                        {% else %}
+                            <span style="color: var(--text-dim);">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('friends.edit_friend', friend_id=friend.id) }}"
+                           class="btn btn-sm">[EDIT]</a>
+                        <a href="{{ url_for('osint.friend_research', friend_id=friend.id) }}"
+                           class="btn btn-sm btn-primary">[OSINT]</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" style="text-align: center; color: var(--text-dim);">
+                        No friends found. <a href="{{ url_for('friends.new_friend') }}">Add your first friend</a>.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div style="margin-top: 15px; color: var(--text-dim);">
+            Total: {{ friends|length }} friend(s)
+        </div>
+    </div>
+</div>
+{% endblock %}

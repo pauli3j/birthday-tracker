@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Reminders :: Birthday Tracker{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="panel-header">
+        <span class="panel-title">Email Reminder Settings</span>
+    </div>
+    <div class="panel-body">
+        {% if email_configured %}
+        <div class="alert alert-success">
+            <strong>Email Configured:</strong> {{ gmail_user }}
+            <br>
+            <strong>Recipient:</strong> {{ recipient or 'Same as sender' }}
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 15px;">
+            <button class="btn btn-primary" onclick="sendTestEmail()">[SEND TEST EMAIL]</button>
+            <button class="btn" onclick="checkReminders()">[CHECK REMINDERS NOW]</button>
+        </div>
+
+        <div id="test-result" class="mt-2" style="display: none;"></div>
+        {% else %}
+        <div class="alert alert-warning">
+            <strong>Email Not Configured</strong>
+            <p>To enable birthday reminders, add the following to your .env file:</p>
+            <pre style="background: var(--bg-color); padding: 10px; margin-top: 10px;">
+GMAIL_USER=your-email@gmail.com
+GMAIL_APP_PASSWORD=xxxx-xxxx-xxxx-xxxx
+REMINDER_RECIPIENT=recipient@email.com</pre>
+            <p style="margin-top: 10px;">
+                <a href="https://support.google.com/accounts/answer/185833" target="_blank"
+                   style="color: var(--accent);">How to create a Gmail App Password</a>
+            </p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Reminder Schedule -->
+<div class="panel">
+    <div class="panel-header">
+        <span class="panel-title">Reminder Schedule</span>
+    </div>
+    <div class="panel-body">
+        <p style="color: var(--text-dim);">
+            Birthday reminders are checked daily at <strong style="color: var(--accent);">8:00 AM</strong> server time.
+        </p>
+        <p style="color: var(--text-dim); margin-top: 10px;">
+            Each friend can have individual reminder settings (days before birthday).
+            Configure these in each friend's profile.
+        </p>
+
+        <div class="stats-grid mt-2">
+            <div class="stat-card">
+                <div class="stat-value">8 AM</div>
+                <div class="stat-label">Daily Check</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">7</div>
+                <div class="stat-label">Default Days Before</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reminder History -->
+<div class="panel">
+    <div class="panel-header">
+        <span class="panel-title">Reminder History</span>
+    </div>
+    <div class="panel-body">
+        {% if history %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Friend</th>
+                    <th>Sent At</th>
+                    <th>Recipient</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in history %}
+                <tr>
+                    <td>{{ entry.friend_name }}</td>
+                    <td>{{ entry.sent_at[:16] }}</td>
+                    <td>{{ entry.recipient }}</td>
+                    <td>
+                        {% if entry.status == 'sent' %}
+                        <span style="color: var(--success);">Sent</span>
+                        {% else %}
+                        <span style="color: var(--error);">Failed</span>
+                        {% if entry.error_message %}
+                        <span style="color: var(--text-dim);">({{ entry.error_message }})</span>
+                        {% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="color: var(--text-dim);">No reminders sent yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function sendTestEmail() {
+    const resultDiv = document.getElementById('test-result');
+    resultDiv.style.display = 'block';
+    resultDiv.innerHTML = '<p style="color: var(--warning);">Sending test email...</p>';
+
+    try {
+        const response = await fetch('/reminders/api/reminders/test', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: '{}'
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            resultDiv.innerHTML = `<p style="color: var(--success);">Test email sent to ${result.recipient}!</p>`;
+        } else {
+            resultDiv.innerHTML = `<p style="color: var(--error);">Error: ${result.error}</p>`;
+        }
+    } catch (err) {
+        resultDiv.innerHTML = `<p style="color: var(--error);">Error: ${err.message}</p>`;
+    }
+}
+
+async function checkReminders() {
+    const resultDiv = document.getElementById('test-result');
+    resultDiv.style.display = 'block';
+    resultDiv.innerHTML = '<p style="color: var(--warning);">Checking for reminders to send...</p>';
+
+    try {
+        const response = await fetch('/reminders/api/reminders/check', {method: 'POST'});
+        const result = await response.json();
+
+        let html = '<div>';
+        if (result.sent && result.sent.length > 0) {
+            html += `<p style="color: var(--success);">Sent reminders: ${result.sent.join(', ')}</p>`;
+        }
+        if (result.skipped && result.skipped.length > 0) {
+            html += `<p style="color: var(--text-dim);">Skipped (already sent today): ${result.skipped.join(', ')}</p>`;
+        }
+        if (result.errors && result.errors.length > 0) {
+            html += `<p style="color: var(--error);">Errors: ${result.errors.map(e => e.name).join(', ')}</p>`;
+        }
+        if (!result.sent?.length && !result.skipped?.length && !result.errors?.length) {
+            html += '<p style="color: var(--text-dim);">No birthdays to remind about.</p>';
+        }
+        html += '</div>';
+
+        resultDiv.innerHTML = html;
+    } catch (err) {
+        resultDiv.innerHTML = `<p style="color: var(--error);">Error: ${err.message}</p>`;
+    }
+}
+</script>
+{% endblock %}

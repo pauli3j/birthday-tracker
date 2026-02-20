@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block title %}OSINT: {{ suggestions.friend.name }} :: Birthday Tracker{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="panel-header">
+        <span class="panel-title">OSINT Research: {{ suggestions.friend.name }}</span>
+        <a href="{{ url_for('friends.friend_detail', friend_id=suggestions.friend.id) }}" class="btn btn-sm">[BACK TO PROFILE]</a>
+    </div>
+    <div class="panel-body">
+        <div style="margin-bottom: 20px;">
+            <span>Current Confidence: </span>
+            <span class="badge badge-{{ suggestions.friend.confidence }}">{{ suggestions.friend.confidence }}</span>
+            {% if suggestions.friend.nickname %}
+            <span style="color: var(--text-dim); margin-left: 10px;">Nickname: {{ suggestions.friend.nickname }}</span>
+            {% endif %}
+        </div>
+
+        <!-- Tips -->
+        {% if suggestions.tips %}
+        <div class="alert alert-info">
+            <strong>Research Tips:</strong>
+            <ul style="margin: 10px 0 0 20px;">
+                {% for tip in suggestions.tips %}
+                <li style="margin: 5px 0;">
+                    {% if tip.priority == 'high' %}
+                    <span style="color: var(--error);">[HIGH]</span>
+                    {% elif tip.priority == 'medium' %}
+                    <span style="color: var(--warning);">[MEDIUM]</span>
+                    {% else %}
+                    <span style="color: var(--text-dim);">[LOW]</span>
+                    {% endif %}
+                    {{ tip.tip }}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+    <!-- Sherlock -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Sherlock Username Search</span>
+        </div>
+        <div class="panel-body">
+            {% if suggestions.sherlock_available %}
+            <form onsubmit="runSherlock(event)">
+                <div class="form-group">
+                    <label class="form-label">Username to Search</label>
+                    <input type="text" id="sherlock-username" class="form-input"
+                           placeholder="Enter username (without @)" required>
+                </div>
+                <button type="submit" class="btn btn-primary">[RUN SHERLOCK]</button>
+            </form>
+            <div id="sherlock-results" class="mt-2" style="display: none;"></div>
+            {% else %}
+            <p style="color: var(--warning);">Sherlock is not available. Install with: pip install sherlock-project</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Log Manual Result -->
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title">Log Manual Finding</span>
+        </div>
+        <div class="panel-body">
+            <form onsubmit="logResult(event)">
+                <div class="form-group">
+                    <label class="form-label">Finding Type</label>
+                    <select id="result-type" class="form-input">
+                        <option value="birthday_hint">Birthday Hint</option>
+                        <option value="profile_link">Profile Link</option>
+                        <option value="username_found">Username Found</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea id="result-data" class="form-input" rows="3"
+                              placeholder="What did you find?"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Source URL</label>
+                    <input type="url" id="result-url" class="form-input" placeholder="https://...">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Confidence (0-100)</label>
+                    <input type="number" id="result-confidence" class="form-input" value="50" min="0" max="100">
+                </div>
+                <button type="submit" class="btn btn-primary">[LOG FINDING]</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Google Dorks -->
+<div class="panel mt-2">
+    <div class="panel-header">
+        <span class="panel-title">Google Dork Queries</span>
+    </div>
+    <div class="panel-body">
+        <p style="color: var(--text-dim); margin-bottom: 15px;">
+            Copy these queries and paste into Google to search for birthday information.
+        </p>
+
+        <h4 style="color: var(--accent); margin-bottom: 10px;">Birthday Search Dorks</h4>
+        {% for dork in suggestions.birthday_dorks %}
+        <div class="dork-card">
+            <button class="btn btn-sm copy-btn" onclick="copyDork(this)">COPY</button>
+            <div class="dork-query">{{ dork.query }}</div>
+            <div class="dork-description">{{ dork.description }}</div>
+        </div>
+        {% endfor %}
+
+        <h4 style="color: var(--accent); margin: 20px 0 10px;">Social Profile Dorks</h4>
+        {% for dork in suggestions.social_dorks %}
+        <div class="dork-card">
+            <button class="btn btn-sm copy-btn" onclick="copyDork(this)">COPY</button>
+            <div class="dork-query">{{ dork.query }}</div>
+            <div class="dork-description">{{ dork.description }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Existing Results -->
+<div class="panel mt-2">
+    <div class="panel-header">
+        <span class="panel-title">Research Results ({{ results|length }})</span>
+    </div>
+    <div class="panel-body">
+        {% if results %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Source</th>
+                    <th>Type</th>
+                    <th>Data</th>
+                    <th>Confidence</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for result in results %}
+                <tr>
+                    <td>{{ result.source }}</td>
+                    <td>{{ result.result_type }}</td>
+                    <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis;">
+                        {{ result.data[:100] }}
+                        {% if result.source_url %}
+                        <a href="{{ result.source_url }}" target="_blank" style="color: var(--accent);">[LINK]</a>
+                        {% endif %}
+                    </td>
+                    <td>{{ result.confidence }}%</td>
+                    <td>
+                        {% if result.reviewed %}
+                            {% if result.useful == 1 %}
+                            <span style="color: var(--success);">Useful</span>
+                            {% elif result.useful == -1 %}
+                            <span style="color: var(--error);">Not Useful</span>
+                            {% else %}
+                            <span style="color: var(--text-dim);">Reviewed</span>
+                            {% endif %}
+                        {% else %}
+                            <span style="color: var(--warning);">Pending</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if not result.reviewed %}
+                        <button class="btn btn-sm" onclick="markUseful({{ result.id }}, true)">[YES]</button>
+                        <button class="btn btn-sm" onclick="markUseful({{ result.id }}, false)">[NO]</button>
+                        {% endif %}
+                        <button class="btn btn-sm btn-danger" onclick="deleteResult({{ result.id }})">[X]</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="color: var(--text-dim);">No research results yet. Use the tools above to start researching.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const friendId = {{ suggestions.friend.id }};
+
+function copyDork(btn) {
+    const query = btn.parentElement.querySelector('.dork-query').textContent;
+    navigator.clipboard.writeText(query);
+    btn.textContent = 'COPIED';
+    setTimeout(() => btn.textContent = 'COPY', 2000);
+}
+
+async function runSherlock(e) {
+    e.preventDefault();
+    const username = document.getElementById('sherlock-username').value;
+    const resultsDiv = document.getElementById('sherlock-results');
+
+    resultsDiv.style.display = 'block';
+    resultsDiv.innerHTML = '<p style="color: var(--warning);">Running Sherlock... This may take a few minutes.</p>';
+
+    try {
+        const response = await fetch('/osint/api/sherlock', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({username: username, friend_id: friendId})
+        });
+
+        const result = await response.json();
+
+        if (result.status === 'success') {
+            resultsDiv.innerHTML = `
+                <p style="color: var(--success);">Found ${result.found_count} profiles!</p>
+                <ul style="margin: 10px 0 0 20px;">
+                    ${result.results.map(r => `<li><a href="${r.url}" target="_blank" style="color: var(--accent);">${r.platform || r.url}</a></li>`).join('')}
+                </ul>
+            `;
+        } else {
+            resultsDiv.innerHTML = `<p style="color: var(--error);">Error: ${result.message}</p>`;
+        }
+    } catch (err) {
+        resultsDiv.innerHTML = `<p style="color: var(--error);">Error: ${err.message}</p>`;
+    }
+}
+
+async function logResult(e) {
+    e.preventDefault();
+
+    const data = {
+        friend_id: friendId,
+        source: 'manual',
+        result_type: document.getElementById('result-type').value,
+        data: document.getElementById('result-data').value,
+        source_url: document.getElementById('result-url').value || null,
+        confidence: parseInt(document.getElementById('result-confidence').value)
+    };
+
+    const response = await fetch('/osint/api/results', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    });
+
+    if (response.ok) {
+        location.reload();
+    } else {
+        alert('Error logging result');
+    }
+}
+
+async function markUseful(resultId, useful) {
+    await fetch(`/osint/api/results/${resultId}/review`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({useful: useful})
+    });
+    location.reload();
+}
+
+async function deleteResult(resultId) {
+    if (!confirm('Delete this result?')) return;
+    await fetch(`/osint/api/results/${resultId}`, {method: 'DELETE'});
+    location.reload();
+}
+</script>
+{% endblock %}
